@@ -10,9 +10,21 @@ import pandas as pd
 import ta as ta_lib
 import feedparser
 import requests
+import os
+from dotenv import load_dotenv
 from transformers import pipeline
 from datetime import datetime, timedelta
 import time
+
+# ─────────────────────────────────────────────
+#  CHARGEMENT DES CLÉS API DEPUIS .env
+# ─────────────────────────────────────────────
+load_dotenv()  # Lit automatiquement le fichier .env dans le dossier courant
+
+CLE_FINNHUB       = os.getenv("CLE_FINNHUB",       "")
+CLE_TWELVE_DATA   = os.getenv("CLE_TWELVE_DATA",   "")
+CLE_ALPHA_VANTAGE = os.getenv("CLE_ALPHA_VANTAGE", "")
+CLE_POLYGON       = os.getenv("CLE_POLYGON",       "")
 
 # ─────────────────────────────────────────────
 #  CONFIG PAGE
@@ -122,18 +134,12 @@ REDDIT_SUBS = ["stocks", "investing", "wallstreetbets", "StockMarket"]
 
 
 # ─────────────────────────────────────────────
-#  CLÉS API  (laisser vide "" = source ignorée)
-#
-#  Comment obtenir chaque clé gratuitement :
-#  • Finnhub      → https://finnhub.io/register
-#  • Twelve Data  → https://twelvedata.com/register
-#  • Alpha Vantage→ https://www.alphavantage.co/support/#api-key
-#  • Polygon.io   → https://polygon.io/dashboard/signup
+#  COMMENT OBTENIR CHAQUE CLÉ GRATUITEMENT
+#  • Finnhub       → https://finnhub.io/register
+#  • Twelve Data   → https://twelvedata.com/register
+#  • Alpha Vantage → https://www.alphavantage.co/support/#api-key
+#  • Polygon.io    → https://polygon.io/dashboard/signup
 # ─────────────────────────────────────────────
-CLE_FINNHUB       = ""   # Gratuit — 60 req/min, temps réel US
-CLE_TWELVE_DATA   = ""   # Gratuit — 800 req/jour, délai ~1min
-CLE_ALPHA_VANTAGE = ""   # Gratuit — 25 req/jour, délai 15min
-CLE_POLYGON       = ""   # Gratuit — illimité mais délai 15min
 
 
 # ─────────────────────────────────────────────
@@ -562,19 +568,6 @@ with st.sidebar:
     st.markdown("### ⚙️ Actif")
     ticker_label = st.selectbox("Actif à analyser", list(TICKERS.keys()))
     info         = TICKERS[ticker_label]
-
-    st.markdown("### 🔑 Clés API (optionnelles)")
-    st.caption("Laisse vide pour utiliser Yahoo Finance seul.")
-    cle_fh  = st.text_input("Finnhub (priorité 1 — temps réel)",     value=CLE_FINNHUB,       type="password")
-    cle_td  = st.text_input("Twelve Data (priorité 2 — 1min délai)", value=CLE_TWELVE_DATA,   type="password")
-    cle_av  = st.text_input("Alpha Vantage (priorité 4 — 25/jour)",  value=CLE_ALPHA_VANTAGE, type="password")
-    cle_pol = st.text_input("Polygon.io (priorité 5 — 15min)",       value=CLE_POLYGON,       type="password")
-
-    # Mise à jour dynamique des clés depuis la sidebar
-    if cle_fh:  CLE_FINNHUB       = cle_fh
-    if cle_td:  CLE_TWELVE_DATA   = cle_td
-    if cle_av:  CLE_ALPHA_VANTAGE = cle_av
-    if cle_pol: CLE_POLYGON       = cle_pol
 
     st.markdown("### 🔔 Sécurités")
     stop_loss_pct   = st.slider("Stop Loss (%)",   1.0, 10.0, 3.0, 0.5)

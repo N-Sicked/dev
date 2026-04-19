@@ -1,0 +1,7 @@
+# Fichier .env — NE JAMAIS envoyer ce fichier sur GitHub
+# Remplace les valeurs ci-dessous par tes nouvelles clés régénérées
+
+CLE_FINNHUB=d7igua9r01qn2qau00mgd7igua9r01qn2qau00n0
+CLE_TWELVE_DATA=2096074904214f87a40473a4d41b7518
+CLE_ALPHA_VANTAGE=OHBLVT9ORWXG32VH
+CLE_POLYGON=Bd6fJ74vzfuIlkNFdpTByESE_KimtySD

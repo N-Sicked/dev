@@ -1,0 +1,5 @@
+# Fichier .gitignore — Git ignorera ces fichiers et ne les enverra JAMAIS sur GitHub
+.env
+__pycache__/
+*.pyc
+.streamlit/secrets.toml
