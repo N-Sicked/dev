@@ -278,35 +278,53 @@ def build_context_block(profile: dict, history: list) -> str:
     return "\n".join(parts) if parts else ""
 
 
-def call_claude(messages: list, profile: dict, history: list) -> str:
-    """Appelle l'API Anthropic et retourne la réponse du coach."""
+def call_claude_streaming(messages: list, profile: dict, history: list):
+    """
+    Génère les chunks de texte du coach pour st.write_stream().
+    - claude-opus-4-7 avec adaptive thinking
+    - Prompt caching sur le system prompt stable + sur l'historique de messages
+    """
     if not ANTHROPIC_API_KEY:
-        return (
+        yield (
             "⚠️ **Clé API Anthropic manquante.**\n\n"
             "Ajoute `ANTHROPIC_API_KEY=sk-ant-...` dans ton fichier `.env` puis relance l'app."
         )
+        return
 
     client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
 
+    # System prompt en liste de blocs pour le prompt caching.
+    # Le SYSTEM_PROMPT est stable → breakpoint de cache dessus.
+    # Le contexte (profil + historique) est volatile → pas de cache.
+    system_blocks = [
+        {
+            "type": "text",
+            "text": SYSTEM_PROMPT,
+            "cache_control": {"type": "ephemeral"},
+        }
+    ]
     context = build_context_block(profile, history)
-    system = SYSTEM_PROMPT
     if context:
-        system += f"\n\n{context}"
+        system_blocks.append({"type": "text", "text": context})
 
     try:
-        response = client.messages.create(
-            model="claude-sonnet-4-6",
+        # cache_control top-level met aussi en cache le fil de messages croissant.
+        with client.messages.stream(
+            model="claude-opus-4-7",
             max_tokens=2048,
-            system=system,
+            thinking={"type": "adaptive"},
+            cache_control={"type": "ephemeral"},
+            system=system_blocks,
             messages=messages,
-        )
-        return response.content[0].text
+        ) as stream:
+            for text in stream.text_stream:
+                yield text
     except anthropic.AuthenticationError:
-        return "⚠️ Clé API invalide. Vérifie `ANTHROPIC_API_KEY` dans ton `.env`."
+        yield "⚠️ Clé API invalide. Vérifie `ANTHROPIC_API_KEY` dans ton `.env`."
     except anthropic.RateLimitError:
-        return "⚠️ Limite de débit atteinte. Attends quelques secondes et réessaie."
+        yield "⚠️ Limite de débit atteinte. Attends quelques secondes et réessaie."
     except Exception as e:
-        return f"⚠️ Erreur API : {e}"
+        yield f"⚠️ Erreur API : {e}"
 
 
 # ─────────────────────────────────────────────
@@ -349,7 +367,7 @@ Si une info manque, laisse le champ vide. Si l'onboarding n'est pas terminé, me
 
     try:
         response = client.messages.create(
-            model="claude-haiku-4-5-20251001",
+            model="claude-haiku-4-5",
             max_tokens=512,
             messages=[
                 {"role": "user", "content": f"{extract_prompt}\n\nConversation:\n{conv_text}"}
@@ -574,15 +592,13 @@ if user_input:
         st.markdown(user_input)
     st.session_state.messages.append({"role": "user", "content": user_input})
 
-    # Appel Claude
+    # Appel Claude — streaming avec st.write_stream
     with st.chat_message("assistant", avatar="💪"):
-        with st.spinner(""):
-            reply = call_claude(
-                messages=st.session_state.messages,
-                profile=st.session_state.profile,
-                history=st.session_state.full_history,
-            )
-        st.markdown(reply)
+        reply = st.write_stream(call_claude_streaming(
+            messages=st.session_state.messages,
+            profile=st.session_state.profile,
+            history=st.session_state.full_history,
+        ))
 
     st.session_state.messages.append({"role": "assistant", "content": reply})
 
